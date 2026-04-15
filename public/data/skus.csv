@@ -1,0 +1,26 @@
+sku_id,name,segment,trend,demand,wholesale_price,hero_color,emoji,image_url,default_launch_week,preselected_round1,preselected_round2,is_carryover,hidden_partner_preference
+SKU-1,Runner 01,Running,92,78,96,Volt,\u{1F45F},,1,true,true,true,0.82
+SKU-2,Runner 02,Running,81,70,92,Crimson,\u{1F45F},,1,true,true,true,0.74
+SKU-3,Runner 03,Running,74,64,88,Blue,\u{1F45F},,2,true,true,false,0.68
+SKU-4,Runner 04,Running,69,58,90,White,\u{1F45F},,2,true,true,false,0.63
+SKU-5,Court 01,Tennis,76,55,82,Navy,\u{1F3BE},,3,true,true,true,0.58
+SKU-6,Court 02,Tennis,71,49,79,Black,\u{1F3BE},,3,true,true,false,0.55
+SKU-7,Court 03,Tennis,63,47,76,Green,\u{1F3BE},,4,true,true,false,0.49
+SKU-8,Court 04,Tennis,58,43,74,Grey,\u{1F3BE},,4,true,true,true,0.45
+SKU-9,Street 01,Lifestyle,88,74,85,Sail,\u2728,,5,true,true,false,0.88
+SKU-10,Street 02,Lifestyle,84,68,83,Red,\u2728,,5,true,true,false,0.84
+SKU-11,Street 03,Lifestyle,77,61,80,Tan,\u2728,,6,true,true,true,0.77
+SKU-12,Street 04,Lifestyle,70,57,78,Pink,\u2728,,6,true,true,true,0.72
+SKU-13,Hoops 01,Basketball,90,72,98,Purple,\u{1F3C0},,7,true,true,false,0.79
+SKU-14,Hoops 02,Basketball,79,66,94,Orange,\u{1F3C0},,8,true,true,true,0.71
+SKU-15,Hoops 03,Basketball,73,59,89,Teal,\u{1F3C0},,8,true,true,false,0.66
+SKU-16,Train 01,Training,67,54,75,White,\u{1F3CB},,9,true,true,true,0.51
+SKU-17,Train 02,Training,61,48,73,Black,\u{1F3CB},,9,true,true,false,0.47
+SKU-18,Golf 01,Golf,57,41,84,Mint,\u26F3,,10,true,true,false,0.39
+SKU-19,Kids 01,Kids,72,52,62,Cyan,\u{1F308},,11,true,true,false,0.54
+SKU-20,Kids 02,Kids,65,46,60,Lime,\u{1F308},,12,true,true,true,0.44
+SKU-21,Trail 01,Trail,64,45,91,Brown,\u{1F97E},,0,false,false,false,0.42
+SKU-22,Trail 02,Trail,59,42,87,Stone,\u{1F97E},,0,false,false,true,0.38
+SKU-23,Soccer 01,Soccer,83,63,93,Yellow,\u26BD,,0,false,false,false,0.69
+SKU-24,Soccer 02,Soccer,75,57,89,Royal,\u26BD,,0,false,false,false,0.61
+SKU-25,Recovery 01,Recovery,52,38,58,Sand,\u2601,,0,false,false,true,0.33

@@ -1,0 +1,2 @@
+scenario_id,season_weeks,month1_weeks,month2_weeks,month3_weeks,peak_capacity,starting_build_week,currency
+base_nike_scenario,13,4,4,5,290,12,USD

@@ -1,0 +1,76 @@
+# Recommended Repository Structure
+
+```text
+src/
+  app/
+    App.tsx
+    routes/
+      round1.tsx
+      round2.tsx
+      comparison.tsx
+      facilitator.tsx
+  components/
+    layout/
+      AppShell.tsx
+      SectionCard.tsx
+      MetricCard.tsx
+      PageHeader.tsx
+    merch/
+      SKUBoard.tsx
+      SKUCard.tsx
+      MarketPulse.tsx
+      TrendPills.tsx
+      DemandInputsPanel.tsx
+      PartnerCommentsPanel.tsx
+    sales/
+      MonthlySellInTable.tsx
+      MonthlyMixCard.tsx
+      RevenueSummary.tsx
+    planning/
+      PlanningInteractiveChart.tsx
+      PlanningPresetBar.tsx
+      PlanningMetricsPanel.tsx
+    supply/
+      SupplyResponseChart.tsx
+      CapacityControls.tsx
+      InventoryMetricsPanel.tsx
+    comparison/
+      RoundSnapshotCard.tsx
+      SystemMetricsChart.tsx
+      DemandComparisonChart.tsx
+      InventoryComparisonChart.tsx
+    facilitator/
+      FacilitatorNotesPanel.tsx
+      DiscussionPromptsPanel.tsx
+      WorkshopControlBar.tsx
+  data/
+    adapters/
+      csvLoader.ts
+      scenarioNormalizer.ts
+    models/
+      scenario.ts
+      sku.ts
+      sales.ts
+      planning.ts
+      supply.ts
+      comparison.ts
+    validation/
+      schema.ts
+  simulation/
+    bookings.ts
+    planning.ts
+    trueDemand.ts
+    supply.ts
+    scoring.ts
+  shared/
+    constants/
+    utils/
+    hooks/
+    design/
+      tokens.ts
+      chartColors.ts
+```
+
+## Design principle
+
+Build all round-specific pages from a shared component and simulation layer so that visual language, score cards, chart legends, and data contracts stay aligned.
