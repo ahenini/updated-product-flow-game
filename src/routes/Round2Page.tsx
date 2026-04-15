@@ -32,6 +32,8 @@ import {
   recommendedPlan,
 } from "@/simulation/engine";
 import { normalizeSeriesTotal, pct, sum, usd, wholeNumber } from "@/simulation/mathUtils";
+import { buildRound2DecisionsPayload } from "@/lib/buildDecisionPayload";
+import { useSubmitWorkshopOutcome } from "@/hooks/useSubmitWorkshopOutcome";
 import { useWorkshopStore } from "@/store/workshopStore";
 
 function TrendPill({ label, tone }: { label: string; tone: "emerald" | "blue" | "amber" | "rose" }) {
@@ -195,6 +197,7 @@ export function Round2Page() {
   const setBuild = useWorkshopStore((s) => s.setRound2BuildShift);
   const seedRound2PlanIfEmpty = useWorkshopStore((s) => s.seedRound2PlanIfEmpty);
   const finalizeRound2 = useWorkshopStore((s) => s.finalizeRound2);
+  const submitWorkshopOutcome = useSubmitWorkshopOutcome();
 
   const [draggingSku, setDraggingSku] = useState<string | null>(null);
 
@@ -650,7 +653,17 @@ export function Round2Page() {
         <div className="mt-6 flex justify-end">
           <button
             type="button"
-            onClick={() => finalizeRound2()}
+            onClick={() => {
+              finalizeRound2();
+              const st = useWorkshopStore.getState();
+              const o = st.outcomes.round2;
+              if (o && st.scenario) {
+                const d = buildRound2DecisionsPayload(st.scenario, st);
+                submitWorkshopOutcome(2, o, d);
+              } else if (o) {
+                submitWorkshopOutcome(2, o);
+              }
+            }}
             className="rounded-2xl bg-orange-600 px-6 py-3 text-sm font-bold text-white shadow-sm"
           >
             Save Round 2 outcome

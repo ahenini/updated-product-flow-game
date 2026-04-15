@@ -2,9 +2,14 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { loadScenarioBundle } from "@/data/loadScenarioBundle";
 import { AppShell } from "@/components/layout/AppShell";
+import { TeamSessionBootstrap } from "@/components/session/TeamSessionBootstrap";
+import { WorkshopRouteGuard } from "@/components/session/WorkshopRouteGuard";
+import { WorkshopSocketProvider } from "@/components/session/WorkshopSocketProvider";
 import { ComparisonPage } from "@/routes/ComparisonPage";
+import { FacilitatorPage } from "@/routes/FacilitatorPage";
 import { Round1Page } from "@/routes/Round1Page";
 import { Round2Page } from "@/routes/Round2Page";
+import { TeamJoinPage } from "@/routes/TeamJoinPage";
 import { useWorkshopStore } from "@/store/workshopStore";
 
 export default function App() {
@@ -64,14 +69,21 @@ export default function App() {
           </div>
         </div>
       ) : null}
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<Navigate to="/round1" replace />} />
-          <Route path="round1" element={<Round1Page />} />
-          <Route path="round2" element={<Round2Page />} />
-          <Route path="comparison" element={<ComparisonPage />} />
-        </Route>
-      </Routes>
+      <WorkshopSocketProvider>
+        <TeamSessionBootstrap />
+        <Routes>
+          <Route path="/facilitator" element={<FacilitatorPage />} />
+          <Route path="/join" element={<TeamJoinPage />} />
+          <Route element={<WorkshopRouteGuard />}>
+            <Route element={<AppShell />}>
+              <Route index element={<Navigate to="/round1" replace />} />
+              <Route path="round1" element={<Round1Page />} />
+              <Route path="round2" element={<Round2Page />} />
+              <Route path="comparison" element={<ComparisonPage />} />
+            </Route>
+          </Route>
+        </Routes>
+      </WorkshopSocketProvider>
     </>
   );
 }
