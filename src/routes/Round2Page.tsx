@@ -20,13 +20,14 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { SectionCard } from "@/components/layout/SectionCard";
 import { PlanningInteractiveChart } from "@/components/planning/PlanningInteractiveChart";
 import { SalesMonthMixChart } from "@/components/sales/SalesMonthMixChart";
+import { DEFAULT_PARTNER_CALLOFF_SHAPES } from "@/data/partnerCalloffDefaults";
 import type { Sku } from "@/data/types";
 import { MONTH_BUCKETS, NA_WEEK, WEEKS } from "@/simulation/constants";
 import {
   aggregateHistoricalDemand,
   buildSupplyModel,
-  buildTrueDemandSeries,
   computeSalesRows,
+  trueDemandFromPartnerCallOff,
   historicalWeeklyUnits,
   isMonthBucketAvailableForLaunch,
   recommendedPlan,
@@ -297,8 +298,11 @@ export function Round2Page() {
   }, [salesTotals.weeklyUnits, planSeries, historicalDemand]);
 
   const trueDemand = useMemo(
-    () => buildTrueDemandSeries(salesTotals.weeklyUnits, historicalDemand),
-    [salesTotals.weeklyUnits, historicalDemand],
+    () =>
+      trueDemandFromPartnerCallOff(salesTotals.weeklyUnits, "balanced", {
+        planTotal: sum(planSeries),
+      }, scenario?.partnerCallOffShapes ?? DEFAULT_PARTNER_CALLOFF_SHAPES),
+    [salesTotals.weeklyUnits, planSeries, scenario?.partnerCallOffShapes],
   );
 
   const supplyModel = useMemo(
@@ -325,7 +329,7 @@ export function Round2Page() {
           <MetricCard label="SKUs in play" value={String(merchMetrics.inPlay)} note="Active on the calendar." />
           <MetricCard label="Booking $" value={usd(salesTotals.totalDollars)} note="From monthly sell-in." />
           <MetricCard label="Planned peak" value={wholeNumber(planningMetrics.planPeak)} note="After planning edits." />
-          <MetricCard label="OTIF" value={pct(supplyModel.otif)} note="Vs simulated true demand." />
+          <MetricCard label="OTIF" value={pct(supplyModel.otif)} note="Vs partner call-off (90% of plan)." />
         </div>
       </PageHeader>
 
@@ -590,7 +594,7 @@ export function Round2Page() {
 
       <SectionCard id="supply" title="Supply chain" subtitle="Capacity and build timing.">
         <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <MetricCard label="OTIF" value={pct(supplyModel.otif)} note="True demand served." />
+          <MetricCard label="OTIF" value={pct(supplyModel.otif)} note="Vs partner call-off (90% of plan)." />
           <MetricCard label="Peak inventory" value={wholeNumber(supplyModel.peakInventory)} note="Max on hand." />
           <MetricCard label="Prebuild units" value={wholeNumber(supplyModel.prebuildUnits)} note="Before week 1." />
           <MetricCard label="Capacity use" value={pct(supplyModel.capacityUtilization)} note="Timeline utilization." />
@@ -612,7 +616,7 @@ export function Round2Page() {
                   strokeDasharray="4 10"
                   label="Peak cap"
                 />
-                <Bar dataKey="trueDemand" name="True demand" fill="#3b82f6" radius={[5, 5, 0, 0]} />
+                <Bar dataKey="trueDemand" name="Partner call-off" fill="#3b82f6" radius={[5, 5, 0, 0]} />
                 <Line dataKey="plannedDemand" name="Planned" stroke="#64748b" strokeWidth={2.5} dot={false} />
                 <Bar dataKey="production" name="Production" fill="#f97316" radius={[5, 5, 0, 0]} />
                 <Area
@@ -646,7 +650,7 @@ export function Round2Page() {
               onChange={setBuild}
             />
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-sm leading-7 text-slate-700">
-              Production follows the plan; OTIF is scored against the blended true-demand curve.
+              Production follows the plan; OTIF is scored against partner call-off (weekly bookings with balanced timing), scaled to 90% of plan volume.
             </div>
           </div>
         </div>

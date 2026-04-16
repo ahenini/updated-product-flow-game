@@ -282,7 +282,7 @@ export function ComparisonPage() {
         <Card title="Round 1 snapshot" subtitle={round1.subtitle}>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <Metric label="System score" value={pct(round1.systemScore)} note="Overall performance." />
-            <Metric label="OTIF" value={pct(round1.otif)} note="Measured vs weekly bookings." />
+            <Metric label="OTIF" value={pct(round1.otif)} note="Vs partner call-off (90% of plan)." />
             <Metric label="Peak inventory" value={whole(round1.peakInventory)} note="Max on hand." />
             <Metric label="Peak capacity" value={whole(round1.peakCapacityUnits)} note="Units per week (slider)." />
             <Metric label="Booking $" value={usdMillions(round1.bookingDollars)} note="Sell-in." />
@@ -298,7 +298,7 @@ export function ComparisonPage() {
         <Card title="Round 2 snapshot" subtitle={round2.subtitle}>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <Metric label="System score" value={pct(round2.systemScore)} note="Overall performance." />
-            <Metric label="OTIF" value={pct(round2.otif)} note="Vs true demand." />
+            <Metric label="OTIF" value={pct(round2.otif)} note="Vs partner call-off (90% of plan)." />
             <Metric label="Peak inventory" value={whole(round2.peakInventory)} note="Max on hand." />
             <Metric label="Peak capacity" value={whole(round2.peakCapacityUnits)} note="Units per week (slider)." />
             <Metric label="Booking $" value={usdMillions(round2.bookingDollars)} note="Sell-in." />

@@ -45,7 +45,7 @@ function OutcomePayloadFallback({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <MetricCard label="System score" value={fmtPct(payload.systemScore)} note="Blended KPI view." />
           <MetricCard label="Merch score" value={fmtPct(payload.merchScore)} note="Average trend of selected SKUs." />
-          <MetricCard label="OTIF" value={fmtPct(payload.otif)} note="Measured vs weekly bookings." />
+          <MetricCard label="OTIF" value={fmtPct(payload.otif)} note="Vs partner call-off (90% of plan)." />
           <MetricCard label="Peak inventory" value={fmtWhole(payload.peakInventory)} note="Max on hand." />
           <MetricCard label="Booking $" value={fmtUsdMillions(payload.bookingDollars)} note="Sell-in." />
           <MetricCard label="Prebuild weeks" value={`${payload.prebuildWeeks} wks`} note="Build horizon." />
@@ -53,7 +53,7 @@ function OutcomePayloadFallback({
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <MetricCard label="System score" value={fmtPct(payload.systemScore)} note="Overall performance." />
-          <MetricCard label="OTIF" value={fmtPct(payload.otif)} note="Vs true demand." />
+          <MetricCard label="OTIF" value={fmtPct(payload.otif)} note="Vs partner call-off (90% of plan)." />
           <MetricCard label="Peak inventory" value={fmtWhole(payload.peakInventory)} note="Max on hand." />
           <MetricCard label="Capacity utilization" value={fmtPct(payload.capacityUtilization)} note="Timeline utilization (synced field)." />
           <MetricCard label="Booking $" value={fmtUsdMillions(payload.bookingDollars)} note="Sell-in." />

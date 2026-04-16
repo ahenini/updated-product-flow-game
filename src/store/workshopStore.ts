@@ -329,7 +329,8 @@ export const useWorkshopStore = create<WorkshopState>((set, get) => ({
       peakCapacity: state.round1PeakCapacity,
       buildShiftWeeks: buildWeeks,
       callOffMode: state.round1CallOff,
-      otifDemandBasis: "planned",
+      partnerCallOffShapes: sc.partnerCallOffShapes,
+      otifDemandBasis: "true",
       planMirrorsBookings: true,
       label: "Round 1",
       subtitle: "Sequential role optimization",
@@ -352,6 +353,7 @@ export const useWorkshopStore = create<WorkshopState>((set, get) => ({
       peakCapacity: state.round2PeakCapacity,
       buildShiftWeeks: state.round2BuildShift,
       callOffMode: "balanced",
+      partnerCallOffShapes: sc.partnerCallOffShapes,
       label: "Round 2",
       subtitle: "Integrated system design",
     });

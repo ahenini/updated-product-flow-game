@@ -86,3 +86,21 @@ export const comparisonCurveRowSchema = z.object({
   true_demand_units: z.coerce.number(),
   inventory_units: z.coerce.number(),
 });
+
+/** One row per call-off mode; w1…w13 are relative weekly shape weights (season weeks). */
+export const partnerCalloffShapeRowSchema = z.object({
+  mode: z.enum(["front", "balanced", "back"]),
+  w1: z.coerce.number().positive(),
+  w2: z.coerce.number().positive(),
+  w3: z.coerce.number().positive(),
+  w4: z.coerce.number().positive(),
+  w5: z.coerce.number().positive(),
+  w6: z.coerce.number().positive(),
+  w7: z.coerce.number().positive(),
+  w8: z.coerce.number().positive(),
+  w9: z.coerce.number().positive(),
+  w10: z.coerce.number().positive(),
+  w11: z.coerce.number().positive(),
+  w12: z.coerce.number().positive(),
+  w13: z.coerce.number().positive(),
+});

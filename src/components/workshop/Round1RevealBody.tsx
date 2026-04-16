@@ -26,7 +26,7 @@ export function Round1RevealBody({ outcome, merchPortfolio, selectedCount, foote
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <MetricCard label="System score" value={pct(outcome.systemScore)} note="Blended KPI view." />
         <MetricCard label="Merch score" value={pct(outcome.merchScore)} note="Average trend of selected SKUs." />
-        <MetricCard label="OTIF" value={pct(outcome.otif)} note="Measured vs weekly bookings." />
+        <MetricCard label="OTIF" value={pct(outcome.otif)} note="Vs partner call-off (90% of plan volume)." />
         <MetricCard label="Peak inventory" value={wholeNumber(outcome.peakInventory)} note="Max on hand." />
         <MetricCard label="Booking $" value={`$${outcome.bookingDollars.toFixed(1)}M`} note="Sell-in." />
         <MetricCard label="Prebuild weeks" value={`${outcome.prebuildWeeks} wks`} note="Build horizon." />

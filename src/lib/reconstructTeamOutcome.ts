@@ -84,7 +84,8 @@ export function reconstructRound1Outcome(
     peakCapacity: d.peakCapacity,
     buildShiftWeeks: buildWeeks,
     callOffMode: d.callOff,
-    otifDemandBasis: "planned",
+    partnerCallOffShapes: scenario.partnerCallOffShapes,
+    otifDemandBasis: "true",
     planMirrorsBookings: true,
     label: "Round 1",
     subtitle: "Sequential role optimization",
@@ -124,6 +125,7 @@ export function reconstructRound2Outcome(
     peakCapacity: d.peakCapacity,
     buildShiftWeeks: d.buildShift,
     callOffMode: "balanced",
+    partnerCallOffShapes: scenario.partnerCallOffShapes,
     label: "Round 2",
     subtitle: "Integrated system design",
   });

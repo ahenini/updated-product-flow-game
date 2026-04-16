@@ -26,13 +26,13 @@ import {
   aggregateHistoricalDemand,
   aggregateWeeklyBooking,
   buildSupplyModel,
-  buildTrueDemandSeries,
   computeSalesRows,
+  trueDemandFromPartnerCallOff,
   isMonthBucketAvailableForLaunch,
   runSimulation,
 } from "@/simulation/engine";
 import { computeMerchPortfolioBreakdown } from "@/simulation/merchPortfolioMetrics";
-import { pct, usd, wholeNumber } from "@/simulation/mathUtils";
+import { pct, sum, usd, wholeNumber } from "@/simulation/mathUtils";
 import { buildRound1DecisionsPayload } from "@/lib/buildDecisionPayload";
 import { useSubmitWorkshopOutcome } from "@/hooks/useSubmitWorkshopOutcome";
 import { Round1RevealBody } from "@/components/workshop/Round1RevealBody";
@@ -140,7 +140,8 @@ export function Round1Page() {
       peakCapacity,
       buildShiftWeeks: buildWeeks,
       callOffMode: callOff,
-      otifDemandBasis: "planned",
+      partnerCallOffShapes: scenario.partnerCallOffShapes,
+      otifDemandBasis: "true",
       planMirrorsBookings: true,
       label: "Preview",
       subtitle: "",
@@ -149,15 +150,15 @@ export function Round1Page() {
 
   const supplyPreview = useMemo(() => {
     if (!scenario) return null;
-    const td = buildTrueDemandSeries(bookingWeekly, historicalWeekly);
+    const td = trueDemandFromPartnerCallOff(bookingWeekly, callOff, { planTotal: sum(planSeries) }, scenario.partnerCallOffShapes);
     return buildSupplyModel(
       planSeries,
       td,
       peakCapacity,
       scenario.config.startingBuildWeek + productionShift,
-      "planned",
+      "true",
     );
-  }, [scenario, bookingWeekly, historicalWeekly, planSeries, peakCapacity, productionShift]);
+  }, [scenario, bookingWeekly, callOff, planSeries, peakCapacity, productionShift]);
 
   if (!scenario) {
     return <div className="text-center text-slate-600">Loading scenario…</div>;
@@ -408,7 +409,7 @@ export function Round1Page() {
       {step === 4 && preview && supplyPreview && (
         <SectionCard title="Supply chain" subtitle="Capacity and partner call-off profile.">
           <div className="mb-4 grid gap-3 md:grid-cols-4">
-            <MetricCard label="OTIF (preview)" value={pct(preview.otif)} note="Measured vs weekly bookings." />
+            <MetricCard label="OTIF (preview)" value={pct(preview.otif)} note="Vs partner call-off (90% of plan volume)." />
             <MetricCard label="Peak inventory" value={wholeNumber(preview.peakInventory)} note="Season peak." />
             <MetricCard label="Peak capacity" value={wholeNumber(preview.peakCapacityUnits)} note="Units per week." />
             <MetricCard label="Stockout weeks" value={String(preview.stockoutWeeks)} note="Weeks with unmet demand." />
@@ -430,7 +431,7 @@ export function Round1Page() {
                     strokeDasharray="4 10"
                     label="Peak capacity"
                   />
-                  <Bar dataKey="trueDemand" name="True demand" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="trueDemand" name="Partner call-off" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                   <Line dataKey="plannedDemand" name="Planned" stroke="#64748b" strokeWidth={2} dot={false} />
                   <Bar dataKey="production" name="Production" fill="#f97316" radius={[4, 4, 0, 0]} />
                   <Area

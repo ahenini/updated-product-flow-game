@@ -12,7 +12,7 @@ export function Round2OutcomeSnapshotCard({ outcome }: Props) {
     <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <MetricCard label="System score" value={fmtPct(outcome.systemScore)} note="Overall performance." />
-        <MetricCard label="OTIF" value={fmtPct(outcome.otif)} note="Vs true demand." />
+        <MetricCard label="OTIF" value={fmtPct(outcome.otif)} note="Vs partner call-off (90% of plan)." />
         <MetricCard label="Peak inventory" value={fmtWhole(outcome.peakInventory)} note="Max on hand." />
         <MetricCard label="Peak capacity" value={fmtWhole(outcome.peakCapacityUnits)} note="Units per week (slider)." />
         <MetricCard label="Booking $" value={fmtUsdMillions(outcome.bookingDollars)} note="Sell-in." />

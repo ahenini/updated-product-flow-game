@@ -59,6 +59,11 @@ export type ComparisonCurveRow = {
   inventoryUnits: number;
 };
 
+export type CallOffMode = "front" | "balanced" | "back";
+
+/** Relative weekly weights for `reshapeWeeklyCallOff` (one positive weight per season week). */
+export type PartnerCallOffShapes = Record<CallOffMode, readonly number[]>;
+
 export type NormalizedScenario = {
   config: ScenarioConfig;
   skus: Sku[];
@@ -71,6 +76,8 @@ export type NormalizedScenario = {
   planningSeed: number[] | null;
   comparisonSnapshot: Map<string, ComparisonSnapshotRow>;
   comparisonCurves: Map<string, ComparisonCurveRow[]>;
+  /** Weekly relative weights per partner call-off mode (from `partner_calloff_shapes.csv`). */
+  partnerCallOffShapes: PartnerCallOffShapes;
 };
 
 export type RoundOutcome = {
@@ -101,4 +108,3 @@ export type SalesEditMap = Record<string, Partial<SalesEdit>>;
 export type PlacementMap = Record<string, number>;
 
 export type PlanningChoice = "accept" | "partial" | "smooth";
-export type CallOffMode = "front" | "balanced" | "back";

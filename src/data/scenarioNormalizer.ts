@@ -3,6 +3,7 @@ import {
   comparisonSnapshotRowSchema,
   historicalDemandRowSchema,
   marketPulseRowSchema,
+  partnerCalloffShapeRowSchema,
   partnerCommentRowSchema,
   planningSeedRowSchema,
   salesDefaultRowSchema,
@@ -10,10 +11,12 @@ import {
   skuRowSchema,
   trendPillRowSchema,
 } from "./schema";
+import { cloneDefaultPartnerCallOffShapes, mergePartnerCallOffShapes } from "./partnerCalloffDefaults";
 import type {
   ComparisonCurveRow,
   ComparisonSnapshotRow,
   NormalizedScenario,
+  PartnerCallOffShapes,
   SalesDefault,
   ScenarioConfig,
   Sku,
@@ -23,6 +26,43 @@ import type {
 export type NormalizeResult =
   | { ok: true; scenario: NormalizedScenario; warnings: string[] }
   | { ok: false; errors: string[] };
+
+function shapeVectorFromPartnerCalloffRow(
+  row: {
+    w1: number;
+    w2: number;
+    w3: number;
+    w4: number;
+    w5: number;
+    w6: number;
+    w7: number;
+    w8: number;
+    w9: number;
+    w10: number;
+    w11: number;
+    w12: number;
+    w13: number;
+  },
+  seasonWeeks: number,
+): number[] {
+  const full = [
+    row.w1,
+    row.w2,
+    row.w3,
+    row.w4,
+    row.w5,
+    row.w6,
+    row.w7,
+    row.w8,
+    row.w9,
+    row.w10,
+    row.w11,
+    row.w12,
+    row.w13,
+  ];
+  if (seasonWeeks <= full.length) return full.slice(0, seasonWeeks);
+  return [...full, ...Array.from({ length: seasonWeeks - full.length }, () => 1)];
+}
 
 function normalizeMonthPercents(m1: number, m2: number, m3: number): [number, number, number] {
   const t = m1 + m2 + m3;
@@ -42,6 +82,7 @@ export function normalizeScenario(
     planning_seed?: unknown[];
     comparison_snapshot?: unknown[];
     comparison_curves?: unknown[];
+    partner_calloff_shapes?: unknown[];
   },
   seasonWeeks: number,
 ): NormalizeResult {
@@ -212,6 +253,23 @@ export function normalizeScenario(
     }
   }
 
+  const partialShapes: Partial<PartnerCallOffShapes> = {};
+  if (raw.partner_calloff_shapes?.length) {
+    for (let i = 0; i < raw.partner_calloff_shapes.length; i++) {
+      const p = partnerCalloffShapeRowSchema.safeParse(raw.partner_calloff_shapes[i]);
+      if (!p.success) {
+        errors.push(`partner_calloff_shapes row ${i + 1}: ${p.error.message}`);
+        continue;
+      }
+      const row = p.data;
+      partialShapes[row.mode] = shapeVectorFromPartnerCalloffRow(row, seasonWeeks);
+    }
+  }
+  const partnerCallOffShapes: PartnerCallOffShapes = mergePartnerCallOffShapes(
+    partialShapes,
+    cloneDefaultPartnerCallOffShapes(),
+  );
+
   const comparisonCurves = new Map<string, ComparisonCurveRow[]>();
   if (raw.comparison_curves?.length) {
     const byRound = new Map<string, ComparisonCurveRow[]>();
@@ -256,6 +314,7 @@ export function normalizeScenario(
     planningSeed,
     comparisonSnapshot,
     comparisonCurves,
+    partnerCallOffShapes,
   };
 
   return { ok: true, scenario, warnings: errors };

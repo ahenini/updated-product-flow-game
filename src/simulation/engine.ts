@@ -1,4 +1,5 @@
-import type { PlanningChoice, RoundOutcome, SalesDefault, Sku } from "@/data/types";
+import { DEFAULT_PARTNER_CALLOFF_SHAPES } from "@/data/partnerCalloffDefaults";
+import type { PartnerCallOffShapes, PlanningChoice, RoundOutcome, SalesDefault, Sku } from "@/data/types";
 import { MONTH_BUCKETS, NA_WEEK, WEEK_COUNT, WEEKS } from "./constants";
 import {
   blendToHistorical,
@@ -161,31 +162,57 @@ export function distributeMonthUnitsToWeeks(monthUnits: number[], launchWeek: nu
   return weekly;
 }
 
-export function reshapeWeeklyCallOff(units: number[], mode: "front" | "balanced" | "back") {
-  if (mode === "balanced") return [...units];
+/**
+ * Re-time weekly units using CSV-defined shape weights (`partner_calloff_shapes.csv` → scenario.partnerCallOffShapes).
+ * Same total units as input; each week is scaled by shape weight then renormalized.
+ */
+export function reshapeWeeklyCallOff(
+  units: number[],
+  mode: "front" | "balanced" | "back",
+  shapes: PartnerCallOffShapes = DEFAULT_PARTNER_CALLOFF_SHAPES,
+): number[] {
   const n = units.length;
-  const weights = units.map((_, i) => {
-    const p = n <= 1 ? 0.5 : i / (n - 1);
-    if (mode === "front") return 1.55 - p * 0.7;
-    return 0.75 + p * 0.85;
+  const row = shapes[mode];
+  const w = Array.from({ length: n }, (_, i) => {
+    const v = row[i];
+    return v !== undefined && v > 0 ? v : 1;
   });
-  const tw = sum(weights);
-  const adjusted = units.map((u, i) => u * ((weights[i] ?? 1) / (tw / Math.max(1, n))));
+  const tw = sum(w);
+  if (tw <= 0) return [...units];
+  const adjusted = units.map((u, i) => u * ((w[i] ?? 1) / (tw / Math.max(1, n))));
   return normalizeSeriesTotal(adjusted, sum(units));
 }
 
-export function buildTrueDemandSeries(bookedUnits: number[], historicalDemand: number[]) {
-  const lagWeights = [0.12, 0.28, 0.26, 0.2, 0.14];
-  const laggedCallOff = Array.from({ length: WEEK_COUNT }, () => 0);
-  bookedUnits.forEach((units, startIndex) => {
-    const validWeights = lagWeights.filter((_, offset) => startIndex + offset < WEEK_COUNT);
-    const totalWeight = sum(validWeights) || 1;
-    validWeights.forEach((weight, offset) => {
-      laggedCallOff[startIndex + offset] += (units * weight) / totalWeight;
-    });
-  });
-  const blended = laggedCallOff.map((value, index) => value * 0.6 + historicalDemand[index] * 0.4);
-  return normalizeSeriesTotal(blended, Math.max(sum(laggedCallOff), sum(historicalDemand)) || 1);
+/** Partner call-off aggregate volume as a share of the supply (demand) plan total. */
+export const PARTNER_CALLOFF_TO_PLAN_RATIO = 0.9;
+
+export type BuildTrueDemandOptions = {
+  /** Supply plan total units; partner call-off is scaled to `planTotal * PARTNER_CALLOFF_TO_PLAN_RATIO`. */
+  planTotal?: number;
+};
+
+/** Partner call-off curve after front/balanced/back shaping, optionally scaled to 90% of plan total. */
+export function scalePartnerCallOffToPlan(
+  partnerCallOffWeekly: number[],
+  options?: BuildTrueDemandOptions,
+): number[] {
+  const baseTotal = sum(partnerCallOffWeekly);
+  const targetTotal =
+    options?.planTotal !== undefined && options.planTotal > 0
+      ? options.planTotal * PARTNER_CALLOFF_TO_PLAN_RATIO
+      : Math.max(baseTotal, 1);
+  return normalizeSeriesTotal(partnerCallOffWeekly, targetTotal);
+}
+
+/** True demand for supply = weekly bookings run through partner call-off shaping, then plan scaling. */
+export function trueDemandFromPartnerCallOff(
+  bookingWeekly: number[],
+  callOffMode: "front" | "balanced" | "back",
+  options?: BuildTrueDemandOptions,
+  shapes: PartnerCallOffShapes = DEFAULT_PARTNER_CALLOFF_SHAPES,
+): number[] {
+  const shaped = reshapeWeeklyCallOff(bookingWeekly, callOffMode, shapes);
+  return scalePartnerCallOffToPlan(shaped, options);
 }
 
 export type SupplyChartRow = {
@@ -212,6 +239,7 @@ export function buildSupplyModel(
   trueDemand: number[],
   capacity: number,
   buildShiftWeeks: number,
+  /** `"true"`: OTIF vs partner call-off (default). `"planned"`: OTIF vs weekly plan. Inventory always uses partner call-off. */
   otifDemandBasis: "true" | "planned" = "true",
 ): SupplyModelResult {
   const prebuildLabels = Array.from({ length: buildShiftWeeks }, (_, index) => `B-${buildShiftWeeks - index}`);
@@ -224,20 +252,24 @@ export function buildSupplyModel(
   demandPlan.forEach((units, index) => {
     const timelineIndex = prebuildCount + index;
     plannedDemandOnTimeline[timelineIndex] = units;
-    const desiredProductionIndex = Math.max(0, timelineIndex - buildShiftWeeks);
+    /** Latest feasible column is the same week as planned demand (T); earliest is T − lead. Keeps build bars aligned with the supply plan on the chart. */
+    const earliest = Math.max(0, timelineIndex - buildShiftWeeks);
+    const latest = Math.min(timelineIndex, labels.length - 1);
+    const desiredProductionIndex = Math.max(earliest, latest);
     targetProduction[desiredProductionIndex] += units;
   });
   trueDemand.forEach((units, index) => {
     trueDemandOnTimeline[prebuildCount + index] = units;
   });
-  const production: number[] = [];
-  let overflow = 0;
-  targetProduction.forEach((target) => {
-    const load = target + overflow;
+  /** Prefer producing as late as the timeline allows; push shortfall to earlier weeks when capacity binds. */
+  const production: number[] = Array.from({ length: labels.length }, () => 0);
+  let carry = 0;
+  for (let i = labels.length - 1; i >= 0; i -= 1) {
+    const load = targetProduction[i] + carry;
     const produced = Math.min(capacity, load);
-    overflow = Math.max(0, load - produced);
-    production.push(produced);
-  });
+    production[i] = produced;
+    carry = load - produced;
+  }
   let inventory = 0;
   let peakInventory = 0;
   let servedTotal = 0;
@@ -245,13 +277,17 @@ export function buildSupplyModel(
   let stockoutWeeks = 0;
   const inventorySeries = production.map((produced, index) => {
     inventory += produced;
-    const demand =
-      otifDemandBasis === "planned" ? plannedDemandOnTimeline[index] : trueDemandOnTimeline[index];
-    demandTotal += demand;
-    const served = Math.min(inventory, demand);
-    if (served + 0.01 < demand && demand > 0) stockoutWeeks += 1;
-    inventory -= served;
-    servedTotal += served;
+    const planned = plannedDemandOnTimeline[index];
+    const trueD = trueDemandOnTimeline[index];
+    /** Physical shipments (inventory drawdown) always follow the true demand curve. */
+    const shipTrue = Math.min(inventory, trueD);
+    /** Planned OTIF credits up to plan but not more than physically shipped; true OTIF uses shipments only. */
+    const servedOtif = otifDemandBasis === "planned" ? Math.min(shipTrue, planned) : shipTrue;
+    const demandOtif = otifDemandBasis === "planned" ? planned : trueD;
+    demandTotal += demandOtif;
+    if (servedOtif + 0.01 < demandOtif && demandOtif > 0) stockoutWeeks += 1;
+    inventory -= shipTrue;
+    servedTotal += servedOtif;
     peakInventory = Math.max(peakInventory, inventory);
     return inventory;
   });
@@ -414,7 +450,7 @@ function buildNarrative(
     options?.planMirrorsBookings === true
       ? "Planning mirrors weekly bookings (no manual curve shaping)."
       : `Planning lands at a ${out.planningScore} alignment score versus historical actuals.`;
-  const otifRef = options?.otifVsBookings === true ? "bookings" : "true demand";
+  const otifRef = options?.otifVsBookings === true ? "bookings" : "partner call-off";
   return [
     `Merch trend signal averages ${out.merchScore} across the selected assortment.`,
     `Sales front-loads about ${Math.round(out.month1Share)}% into month 1 given current sliders.`,
@@ -433,7 +469,9 @@ export function runSimulation(params: {
   peakCapacity: number;
   buildShiftWeeks: number;
   callOffMode?: "front" | "balanced" | "back";
-  /** OTIF denominator: true demand curve vs planned/booking demand on the timeline. */
+  /** From `partner_calloff_shapes.csv`; defaults to built-in legacy shapes. */
+  partnerCallOffShapes?: PartnerCallOffShapes;
+  /** OTIF denominator: `"true"` = partner call-off (default); `"planned"` = weekly plan. Inventory always uses partner call-off. */
   otifDemandBasis?: "true" | "planned";
   /** Round 1: plan is fixed to bookings; boosts planning score narrative. */
   planMirrorsBookings?: boolean;
@@ -450,6 +488,7 @@ export function runSimulation(params: {
     peakCapacity,
     buildShiftWeeks,
     callOffMode = "balanced",
+    partnerCallOffShapes = DEFAULT_PARTNER_CALLOFF_SHAPES,
     otifDemandBasis = "true",
     planMirrorsBookings = false,
     label,
@@ -458,10 +497,11 @@ export function runSimulation(params: {
 
   const salesRows = computeSalesRows(selectedSkus, placements, salesEdits, salesDefaults);
   let booking = aggregateWeeklyBooking(salesRows);
-  booking = reshapeWeeklyCallOff(booking, callOffMode);
+  booking = reshapeWeeklyCallOff(booking, callOffMode, partnerCallOffShapes);
   const historical = aggregateHistoricalDemand(selectedSkus, placements, historicalBySku);
   const totalDollars = salesRows.reduce((a, r) => a + sum(r.monthlyDollars), 0);
-  const trueDemand = buildTrueDemandSeries(booking, historical);
+  const planTotal = sum(planSeries);
+  const trueDemand = scalePartnerCallOffToPlan(booking, { planTotal });
   const supply = buildSupplyModel(
     planSeries,
     trueDemand,

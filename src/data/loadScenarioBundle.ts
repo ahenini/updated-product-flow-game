@@ -11,6 +11,7 @@ export async function loadScenarioBundle(baseUrl = "/data"): Promise<NormalizeRe
     marketPulse,
     trendPills,
     partnerComments,
+    partnerCalloffShapes,
     salesDefaults,
     historical,
     planningSeed,
@@ -22,6 +23,7 @@ export async function loadScenarioBundle(baseUrl = "/data"): Promise<NormalizeRe
     loadCsvFile<Record<string, unknown>>(baseUrl, "market_pulse.csv", "market_pulse"),
     loadCsvFile<Record<string, unknown>>(baseUrl, "trend_pills.csv", "trend_pills"),
     loadCsvFile<Record<string, unknown>>(baseUrl, "partner_comments.csv", "partner_comments"),
+    loadCsvFile<Record<string, unknown>>(baseUrl, "partner_calloff_shapes.csv", "partner_calloff_shapes"),
     loadCsvFile<Record<string, unknown>>(baseUrl, "sales_defaults.csv", "sales_defaults"),
     loadCsvFile<Record<string, unknown>>(baseUrl, "historical_demand.csv", "historical_demand"),
     loadCsvFile<Record<string, unknown>>(baseUrl, "planning_seed.csv", "planning_seed"),
@@ -42,6 +44,9 @@ export async function loadScenarioBundle(baseUrl = "/data"): Promise<NormalizeRe
   req.forEach((r, i) => {
     if (!r.ok) loadErrors.push(`${names[i]}: ${r.error}`);
   });
+  if (!partnerCalloffShapes.ok) {
+    loadErrors.push(`partner_calloff_shapes.csv: ${partnerCalloffShapes.error}`);
+  }
 
   if (!scenarioCfg.ok || !scenarioCfg.rows.length) {
     return { ok: false, errors: loadErrors.length ? loadErrors : ["Could not load scenario_config.csv"] };
@@ -56,6 +61,7 @@ export async function loadScenarioBundle(baseUrl = "/data"): Promise<NormalizeRe
       market_pulse: marketPulse.ok ? marketPulse.rows : [],
       trend_pills: trendPills.ok ? trendPills.rows : [],
       partner_comments: partnerComments.ok ? partnerComments.rows : [],
+      partner_calloff_shapes: partnerCalloffShapes.ok ? partnerCalloffShapes.rows : undefined,
       sales_defaults: salesDefaults.ok ? salesDefaults.rows : [],
       historical_demand: historical.ok ? historical.rows : [],
       planning_seed: planningSeed.ok ? planningSeed.rows : undefined,
